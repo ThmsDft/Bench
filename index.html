@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculateur 5x5 - Développé Couché</title>
+    <style>
+      :root {
+        --primary: #3b82f6; /* Bleu */
+        --accent: #10b981; /* Vert */
+        --bg: #111827; /* Fond sombre */
+        --card-bg: #1f2937;
+        --text: #f3f4f6;
+        --text-muted: #9ca3af;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 500px;
+        background-color: var(--card-bg);
+        padding: 2rem;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        font-size: 1.8rem;
+        color: var(--primary);
+      }
+
+      .input-group {
+        margin-bottom: 1.5rem;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      input[type="number"] {
+        width: 100%;
+        padding: 12px;
+        border-radius: 8px;
+        border: 2px solid #374151;
+        background-color: #374151;
+        color: white;
+        font-size: 1.1rem;
+        box-sizing: border-box; /* Important pour le padding */
+      }
+
+      input[type="number"]:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      button {
+        width: 100%;
+        padding: 15px;
+        border: none;
+        border-radius: 8px;
+        background-color: var(--primary);
+        color: white;
+        font-size: 1rem;
+        font-weight: bold;
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      button:hover {
+        background-color: #2563eb;
+      }
+
+      #result-area {
+        margin-top: 2rem;
+        display: none; /* Caché par défaut */
+        animation: fadeIn 0.5s ease;
+      }
+
+      .target-display {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        background-color: rgba(59, 130, 246, 0.1);
+        border-radius: 8px;
+        border: 1px solid var(--primary);
+      }
+
+      .target-display h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: var(--primary);
+      }
+      .target-display span {
+        font-size: 2rem;
+        font-weight: bold;
+        display: block;
+        margin-top: 5px;
+        color: white;
+      }
+
+      .phase-title {
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 10px;
+        margin-top: 20px;
+        color: var(--text-muted);
+        border-bottom: 1px solid #374151;
+        padding-bottom: 5px;
+      }
+
+      .step-card {
+        background-color: #2d3748;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .step-card.work-set {
+        background-color: rgba(16, 185, 129, 0.1); /* Vert léger */
+        border: 1px solid var(--accent);
+      }
+
+      .weight-badge {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: white;
+      }
+
+      .details {
+        text-align: right;
+      }
+
+      .reps {
+        font-weight: bold;
+        color: var(--accent);
+        display: block;
+      }
+
+      .rest {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Programme 5x5 Bench</h1>
+
+      <div class="input-group">
+        <label for="lastWeight"
+          >Poids de la dernière séance réussie (5x5) :</label
+        >
+        <input type="number" id="lastWeight" placeholder="Ex: 55" step="0.5" />
+      </div>
+
+      <button onclick="calculateProgram()">Générer ma séance</button>
+
+      <div id="result-area">
+        <div class="target-display">
+          <h2>Objectif Aujourd'hui</h2>
+          <span id="targetWeightDisplay">-- kg</span>
+        </div>
+
+        <div class="phase-title">1. Échauffement (Montée en gamme)</div>
+        <div id="warmup-list">
+          <!-- Injecté par JS -->
+        </div>
+
+        <div class="phase-title">2. Séries Effectives</div>
+        <div id="work-list">
+          <!-- Injecté par JS -->
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function calculateProgram() {
+        const lastWeightInput = document.getElementById("lastWeight").value;
+        const resultArea = document.getElementById("result-area");
+
+        if (!lastWeightInput || lastWeightInput <= 0) {
+          alert("Merci d'entrer un poids valide.");
+          return;
+        }
+
+        const lastWeight = parseFloat(lastWeightInput);
+
+        // Progression linéaire : on ajoute 2.5kg
+        const targetWeight = lastWeight + 2.5;
+
+        // Affichage de l'objectif
+        document.getElementById("targetWeightDisplay").textContent =
+          targetWeight + " kg";
+
+        // Calcul des échauffements
+        // Logique:
+        // 1. Barre à vide (20kg)
+        // 2. ~60% du target
+        // 3. ~80% du target
+        // 4. ~90% du target (1 rep pour la potentiation)
+
+        const warmupSteps = [];
+
+        // Étape 1 : Barre à vide (toujours)
+        warmupSteps.push({
+          weight: 20,
+          reps: 12,
+          rest: "Sans repos",
+          desc: "Barre à vide",
+        });
+
+        // Fonction pour arrondir au 2.5kg le plus proche (disques standards)
+        function roundToPlate(weight) {
+          return Math.round(weight / 2.5) * 2.5;
+        }
+
+        // Calcul des poids intermédiaires
+        let w2 = roundToPlate(targetWeight * 0.6);
+        let w3 = roundToPlate(targetWeight * 0.8);
+        let w4 = roundToPlate(targetWeight * 0.9);
+
+        // On n'ajoute les étapes que si le poids est significativement supérieur à la barre (20kg)
+        // et qu'il ne colle pas trop à l'étape suivante.
+
+        // Étape 2 (60%)
+        if (w2 > 25 && w2 < targetWeight - 5) {
+          warmupSteps.push({
+            weight: w2,
+            reps: 5,
+            rest: "1 min repos",
+            desc: "Réveil",
+          });
+        }
+
+        // Étape 3 (80%)
+        if (w3 > w2 + 5 && w3 < targetWeight - 2.5) {
+          warmupSteps.push({
+            weight: w3,
+            reps: 3,
+            rest: "2 min repos",
+            desc: "Transition",
+          });
+        }
+
+        // Étape 4 (Potentiation - 90%)
+        // Seulement si la charge commence à être lourde (ex: > 50kg)
+        if (targetWeight > 50 && w4 > w3 + 2.5 && w4 < targetWeight) {
+          warmupSteps.push({
+            weight: w4,
+            reps: 1,
+            rest: "3 min repos",
+            desc: "Potentiation",
+          });
+        } else {
+          // Si on ne fait pas la step 4, on s'assure d'avoir un bon repos après la step 3
+          if (warmupSteps.length > 0) {
+            warmupSteps[warmupSteps.length - 1].rest =
+              "3 min repos avant le 5x5";
+          }
+        }
+
+        // Génération HTML Echauffement
+        let warmupHTML = "";
+        warmupSteps.forEach((step) => {
+          warmupHTML += `
+                <div class="step-card">
+                    <div>
+                        <div class="weight-badge">${step.weight} kg</div>
+                        <div style="font-size:0.8rem; color:#9ca3af">${step.desc}</div>
+                    </div>
+                    <div class="details">
+                        <span class="reps">${step.reps} reps</span>
+                        <span class="rest">${step.rest}</span>
+                    </div>
+                </div>
+            `;
+        });
+        document.getElementById("warmup-list").innerHTML = warmupHTML;
+
+        // Génération HTML Séries de travail (5x5)
+        // On affiche une seule grosse carte ou 5 lignes, ici une ligne résumé est souvent plus propre
+        // mais pour le suivi, mettons les 5 lignes.
+        let workHTML = "";
+        for (let i = 1; i <= 5; i++) {
+          workHTML += `
+                <div class="step-card work-set">
+                    <div class="weight-badge">${targetWeight} kg</div>
+                    <div class="details">
+                        <span class="reps">Série ${i} : 5 reps</span>
+                        <span class="rest">3 à 5 min repos</span>
+                    </div>
+                </div>
+            `;
+        }
+        document.getElementById("work-list").innerHTML = workHTML;
+
+        // Afficher le résultat
+        resultArea.style.display = "block";
+      }
+    </script>
+  </body>
+</html>
